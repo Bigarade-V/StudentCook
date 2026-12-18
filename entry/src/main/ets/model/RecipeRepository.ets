@@ -1,12 +1,12 @@
+import { Discovery } from './Discovery'
 import { Recipe } from './Recipe'
+import { RecipeFilter, RecipeMatch, RecipeQuery } from './RecipeQuery'
 import recipesRaw from '../data/recipes.json'
 
 export class RecipeRepository {
   private static instance: RecipeRepository | null = null
   private recipes: Recipe[] = []
-  private categories: string[] = []
   private byId: Map<string, Recipe> = new Map()
-  private byCategory: Map<string, Recipe[]> = new Map()
 
   private constructor() {
     for (let i = 0; i < recipesRaw.length; i++) {
@@ -14,25 +14,9 @@ export class RecipeRepository {
       const recipe: Recipe = new Recipe(item.id, item.name, item.category, item.ingredients,
         item.steps, item.imageUrl, item.difficulty, item.cookingTime)
       this.byId.set(recipe.id, recipe)
-      let list: Recipe[] | undefined = this.byCategory.get(recipe.category)
-      if (list === undefined) {
-        list = []
-        this.byCategory.set(recipe.category, list)
-        this.categories.push(recipe.category)
-      }
-      list.push(recipe)
+      this.recipes.push(recipe)
     }
-    // 每个分类内部: 有封面图的排前面(稳定排序, 保持原有相对顺序), 避免首屏全是占位块
-    for (const cat of this.categories) {
-      const list: Recipe[] = this.byCategory.get(cat) ?? []
-      const sorted: Recipe[] = list.slice().sort((a: Recipe, b: Recipe): number => {
-        const av: number = a.imageUrl !== '' ? 1 : 0
-        const bv: number = b.imageUrl !== '' ? 1 : 0
-        return bv - av
-      })
-      this.byCategory.set(cat, sorted)
-      this.recipes = this.recipes.concat(sorted)
-    }
+    Discovery.index(this.recipes)
   }
 
   static getInstance(): RecipeRepository {
@@ -50,25 +34,10 @@ export class RecipeRepository {
     return this.byId.get(id) ?? null
   }
 
-  getCategories(): string[] {
-    return this.categories
-  }
-
-  getByCategory(category: string): Recipe[] {
-    return this.byCategory.get(category) ?? []
-  }
-
-  search(keyword: string): Recipe[] {
-    const kw: string = keyword.trim()
-    if (kw === '') {
-      return this.recipes
-    }
-    const result: Recipe[] = []
-    for (const recipe of this.recipes) {
-      if (recipe.name.includes(kw)) {
-        result.push(recipe)
-      }
-    }
-    return result
+  /**
+   * 组合筛选查询: 关键词 + 用时/难度/厨具条件 + 已有食材覆盖率匹配
+   */
+  query(keyword: string, filter: RecipeFilter): RecipeMatch[] {
+    return RecipeQuery.run(this.recipes, keyword, filter)
   }
 }

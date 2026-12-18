@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "手边小厨主模块，提供菜谱浏览、搜索、收藏与烹饪辅助功能"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "手边小厨：按手边食材找菜谱，跟着步骤做饭"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "手边小厨"
     }
   ]
 }

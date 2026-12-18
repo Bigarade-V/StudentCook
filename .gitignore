@@ -12,3 +12,31 @@
 /.clang-tidy
 **/.test
 /.appanalyzer
+
+# 本地开发环境、调试截图和打包产物
+/.deveco/
+/preview_screenshots/
+/snapshoot/
+/store_screenshots/
+/image.png
+*.app
+*.hap
+*.p12
+*.pfx
+*.cer
+*.csr
+*.p7b
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+~$*
+
+# 仅维护本次结题报告和答辩稿
+/report/*
+!/report/3末期/
+/report/3末期/*
+!/report/3末期/第66组结题报告.docx
+!/report/3末期/第66组结题汇报.pptx

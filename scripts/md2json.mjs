@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * HowToCook Markdown 菜谱批量转换脚本
  * 输入:  HowToCook-1.6.0/dishes 下各分类目录中的 .md 菜谱文件
@@ -39,6 +39,13 @@ const TIME_BY_DIFFICULTY = {
   4: '40分钟以内',
   5: '40分钟以上'
 }
+
+// 菜谱步骤中标明的腌制、静置、炖煮等用时优先于按难度推算的默认值。
+// Corrections are keyed by source ID because recipe titles need not be unique.
+const corrections = JSON.parse(fs.readFileSync(new URL('./recipeCorrections.json', import.meta.url), 'utf8'))
+const reviewedTimes = JSON.parse(fs.readFileSync(new URL('./cookingTimes.json', import.meta.url), 'utf8'))
+
+const reviewedCovers = JSON.parse(fs.readFileSync(new URL('./recipeCovers.json', import.meta.url), 'utf8'))
 
 function walkMdFiles(dir) {
   const out = []
@@ -133,11 +140,13 @@ function resolveCoverImage(ref, mdDir, copied) {
 // ---------- main ----------
 fs.mkdirSync(path.dirname(OUT_JSON), { recursive: true })
 fs.mkdirSync(RAWFILE_DIR, { recursive: true })
-// 清理上次生成的图片 (仅清理带 '--' 命名规则的图片, 不动其他 rawfile 资源)
-if (fs.existsSync(RAWFILE_DIR)) {
-  for (const f of fs.readdirSync(RAWFILE_DIR)) {
-    if (IMG_EXTS.has(path.extname(f).toLowerCase()) && f.includes('--')) {
-      fs.rmSync(path.join(RAWFILE_DIR, f))
+// 资源目录还包含独立补充、压缩过的封面，不能从 Markdown 完整重建。
+const existingCovers = new Map()
+if (fs.existsSync(OUT_JSON)) {
+  for (const { id, imageUrl } of JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'))) {
+    if (imageUrl && path.basename(imageUrl) === imageUrl && IMG_EXTS.has(path.extname(imageUrl).toLowerCase()) &&
+        fs.existsSync(path.join(RAWFILE_DIR, imageUrl))) {
+      existingCovers.set(id, imageUrl)
     }
   }
 }
@@ -162,11 +171,18 @@ for (const cat of CATEGORY_ORDER) {
     const starMatch = noComments.match(/预估烹饪难度[：:]\s*(★+)/)
     const difficulty = starMatch ? starMatch[1].length : 2
 
-    // 封面图 = 文中第一张图; 同时从正文中整体移除图片语法
+    const id = path.relative(DISHES_DIR, md).replace(/\\/g, '/').replace(/\.md$/, '')
+    // 部分菜谱首图为备料步骤。优先使用核对过的成品照，缺失时回退至原图。
     let imageUrl = ''
     const imgMatch = noComments.match(/!\[[^\]]*\]\(([^)]+)\)/)
     const noImages = noComments.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    if (imgMatch) {
+    if (reviewedCovers[id]) {
+      imageUrl = resolveCoverImage(reviewedCovers[id], path.dirname(md), copied)
+    }
+    if (!imageUrl) {
+      imageUrl = existingCovers.get(id) ?? ''
+    }
+    if (!imageUrl && imgMatch) {
       imageUrl = resolveCoverImage(imgMatch[1], path.dirname(md), copied)
     }
     if (imageUrl === '') {
@@ -188,15 +204,22 @@ for (const cat of CATEGORY_ORDER) {
     }
     const steps = parseSteps(sections.get('操作') ?? '')
 
+    const correction = corrections[id]
+    if (correction?.ingredients) ingredients = correction.ingredients.slice()
+    for (const [before, after] of correction?.replacements ?? []) {
+      for (const list of [ingredients, steps]) {
+        for (let i = 0; i < list.length; i++) list[i] = list[i].replaceAll(before, after)
+      }
+    }
     recipes.push({
-      id: path.relative(DISHES_DIR, md).replace(/\\/g, '/').replace(/\.md$/, ''),
+      id,
       name,
       category: CATEGORY_CN[cat],
       ingredients,
       steps,
       imageUrl,
       difficulty,
-      cookingTime: TIME_BY_DIFFICULTY[difficulty] ?? '约15分钟'
+      cookingTime: reviewedTimes[id] ?? TIME_BY_DIFFICULTY[difficulty] ?? '约15分钟'
     })
   }
 }

@@ -47,10 +47,6 @@
         ],
       }
     ],
-    "requestPermissions": [
-      {
-        "name": "ohos.permission.INTERNET"
-      }
-    ]
+    "requestPermissions": []
   }
 }

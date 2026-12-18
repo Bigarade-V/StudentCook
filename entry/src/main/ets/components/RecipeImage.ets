@@ -1,5 +1,5 @@
 /**
- * 菜谱封面图: 本地图用 $rawfile, 网络图直接加载, 均失败或无图时显示分类色占位块
+ * 菜谱封面图: 本地图用 $rawfile, 加载失败或无图时显示分类色占位块
  */
 const CATEGORY_COLORS: Record<string, string> = {
   '早餐': '#FF9800',
@@ -18,8 +18,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 export struct RecipeImage {
   @Prop @Watch('onUrlChange') imageUrl: string = ''
   @State loadFailed: boolean = false
-  label: string = ''
-  category: string = ''
+  @Prop label: string = ''
+  @Prop category: string = ''
   imgWidth: Length = '100%'
   imgHeight: Length = 110
   radius: number = 0
@@ -53,27 +53,18 @@ export struct RecipeImage {
 
   build() {
     if (this.imageUrl !== '' && !this.loadFailed) {
-      if (this.imageUrl.startsWith('http')) {
-        Image(this.imageUrl)
-          .width(this.imgWidth)
-          .height(this.imgHeight)
-          .objectFit(ImageFit.Cover)
-          .borderRadius(this.radius)
-          .draggable(false)
-          .onError(() => {
-            this.loadFailed = true
-          })
-      } else {
-        Image($rawfile(this.imageUrl))
-          .width(this.imgWidth)
-          .height(this.imgHeight)
-          .objectFit(ImageFit.Cover)
-          .borderRadius(this.radius)
-          .draggable(false)
-          .onError(() => {
-            this.loadFailed = true
-          })
-      }
+      Image($rawfile(this.imageUrl))
+        .width(this.imgWidth)
+        .height(this.imgHeight)
+        .autoResize(true)
+        .syncLoad(false)
+        .objectFit(ImageFit.Cover)
+        .borderRadius(this.radius)
+        .draggable(false)
+        .accessibilityText(this.label)
+        .onError(() => {
+          this.loadFailed = true
+        })
     } else {
       Column() {
         Text(this.placeholderChar())

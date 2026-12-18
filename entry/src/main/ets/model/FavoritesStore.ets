@@ -17,6 +17,9 @@ export class FavoritesStore {
   private pref: preferences.Preferences | null = null
   private ids: Set<string> = new Set<string>()
 
+  private planned: string[] = []
+  private preference: string = ''
+
   private constructor() {
     const empty: string[] = []
     AppStorage.setOrCreate(APP_STORAGE_FAVORITES, empty)
@@ -53,6 +56,10 @@ export class FavoritesStore {
           }
         }
       }
+      const saved = p.getSync('plannedIds', '')
+      this.planned = typeof saved === 'string' ? saved.split(',').filter((id: string): boolean => this.ids.has(id)) : []
+      const pref = p.getSync('mealPreference', '')
+      this.preference = typeof pref === 'string' ? pref : ''
       this.syncToAppStorage()
     } catch (error) {
       const err = error as BusinessError
@@ -67,9 +74,40 @@ export class FavoritesStore {
   toggle(id: string): void {
     if (this.ids.has(id)) {
       this.ids.delete(id)
+      this.planned = this.planned.filter((v: string): boolean => v !== id)
     } else {
       this.ids.add(id)
     }
+    this.persist()
+    this.syncToAppStorage()
+  }
+
+  plan(ids: string[], add: boolean): void {
+    const next: Set<string> = new Set<string>(this.planned)
+    for (const id of ids) {
+      if (add && this.ids.has(id)) { next.add(id) } else { next.delete(id) }
+    }
+    this.planned = Array.from(next)
+    this.persist()
+    AppStorage.setOrCreate('plannedIds', this.planned.slice())
+  }
+
+  setPreference(tag: string): void {
+    this.preference = tag
+    this.persist()
+    AppStorage.setOrCreate('mealPreference', tag)
+  }
+
+  removeMany(ids: string[]): void {
+    for (const id of ids) { this.ids.delete(id) }
+    this.planned = this.planned.filter((id: string): boolean => this.ids.has(id))
+    this.persist()
+    this.syncToAppStorage()
+  }
+
+  clearAll(): void {
+    this.ids.clear()
+    this.planned = []
     this.persist()
     this.syncToAppStorage()
   }
@@ -85,6 +123,8 @@ export class FavoritesStore {
     })
     try {
       p.putSync(KEY_FAVORITE_IDS, arr.join(','))
+      p.putSync('plannedIds', this.planned.join(','))
+      p.putSync('mealPreference', this.preference)
       p.flushSync()
     } catch (error) {
       const err = error as BusinessError
@@ -98,5 +138,7 @@ export class FavoritesStore {
       arr.push(id)
     })
     AppStorage.setOrCreate(APP_STORAGE_FAVORITES, arr)
+    AppStorage.setOrCreate('plannedIds', this.planned.slice())
+    AppStorage.setOrCreate('mealPreference', this.preference)
   }
 }

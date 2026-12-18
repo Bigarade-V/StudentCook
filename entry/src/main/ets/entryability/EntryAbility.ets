@@ -2,6 +2,10 @@ import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.Ab
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { FavoritesStore } from '../model/FavoritesStore';
+import { CookingSessionStore } from '../model/CookingSessionStore';
+import { HistoryStore } from '../model/HistoryStore';
+import { ShoppingListStore } from '../model/ShoppingListStore';
+import { PrivacyConsentStore } from '../model/PrivacyConsentStore';
 
 const DOMAIN = 0x0000;
 
@@ -9,6 +13,10 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
     FavoritesStore.init(this.context);
+    CookingSessionStore.init(this.context);
+    HistoryStore.init(this.context);
+    ShoppingListStore.init(this.context);
+    PrivacyConsentStore.init(this.context);
   }
 
   onDestroy(): void {
@@ -28,7 +36,9 @@ export default class EntryAbility extends UIAbility {
     });
 
     try {
-      this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+      // 应用界面为纯浅色设计，固定浅色模式，避免系统深色模式下系统组件（标题栏、返回按钮、输入框文字）
+      // 自动切换为浅色导致与浅色背景对比度不足（AGC 审核问题3）
+      this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }

@@ -9,7 +9,7 @@ import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const DISHES_DIR = path.join(ROOT, 'HowToCook-1.6.0', 'dishes')
-const LFS_API = 'https://github.com/Anduin1997/HowToCook.git/info/lfs/objects/batch'
+const LFS_API = 'https://github.com/Anduin2017/HowToCook.git/info/lfs/objects/batch'
 const CONCURRENCY = 6
 const IMG_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif'])
 

@@ -14,6 +14,26 @@
       "name": "FavoritesPage",
       "pageSourceFile": "src/main/ets/pages/FavoritesPage.ets",
       "buildFunction": "FavoritesPageBuilder"
+    },
+    {
+      "name": "CookingPage",
+      "pageSourceFile": "src/main/ets/pages/CookingPage.ets",
+      "buildFunction": "CookingPageBuilder"
+    },
+    {
+      "name": "HistoryPage",
+      "pageSourceFile": "src/main/ets/pages/HistoryPage.ets",
+      "buildFunction": "HistoryPageBuilder"
+    },
+    {
+      "name": "ShoppingListPage",
+      "pageSourceFile": "src/main/ets/pages/ShoppingListPage.ets",
+      "buildFunction": "ShoppingListPageBuilder"
+    },
+    {
+      "name": "SettingsPage",
+      "pageSourceFile": "src/main/ets/pages/SettingsPage.ets",
+      "buildFunction": "SettingsPageBuilder"
     }
   ]
 }

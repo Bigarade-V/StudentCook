@@ -1,9 +1,9 @@
 {
   "app": {
-    "bundleName": "com.example.studentcook",
-    "vendor": "example",
-    "versionCode": 1000000,
-    "versionName": "1.0.0",
+    "bundleName": "com.bigarade.studentcook",
+    "vendor": "bigarade",
+    "versionCode": 1020001,
+    "versionName": "1.2.1",
     "buildVersion": "1",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
